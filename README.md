@@ -1,36 +1,202 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Affiliate App
 
-## Getting Started
+A professional affiliate application built with Next.js 15, tRPC 11, TanStack React Query, shadcn/ui, Tailwind CSS v4, and Storybook.
 
-First, run the development server:
+## Features
+
+- **Next.js 15** - App Router with React Server Components
+- **tRPC 11** - End-to-end typesafe APIs
+- **TanStack React Query** - Powerful data synchronization
+- **shadcn/ui** - Beautiful, accessible components
+- **Tailwind CSS v4** - Utility-first CSS framework
+- **Storybook 10** - Component development and documentation
+- **TypeScript** - Full type safety
+- **Zod** - Schema validation
+- **ESLint** - Code linting
+
+## Quick Start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# Install dependencies
+pnpm install
+
+# Run development server
 pnpm dev
-# or
-bun dev
+
+# Run Storybook
+pnpm storybook
+
+# Run tests
+pnpm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project Structure
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+src/
+├── app/                    # Next.js App Router pages
+│   ├── api/               # API routes
+│   │   └── trpc/         # tRPC API handler
+│   ├── layout.tsx        # Root layout
+│   └── page.tsx          # Home page
+├── components/            # Shared components
+│   └── ui/               # shadcn/ui components
+├── config/               # App configuration
+├── constants/            # Constant values
+├── features/             # Feature-based modules
+│   └── posts/           # Example feature
+│       └── components/
+├── hooks/                # Custom React hooks
+├── lib/                  # Utility functions
+├── providers/            # React context providers
+├── server/               # Server-side code
+│   └── api/             # tRPC server
+│       ├── routers/     # tRPC routers
+│       ├── root.ts      # Root router
+│       └── trpc.ts      # tRPC initialization
+├── services/             # External service integrations
+├── trpc/                 # tRPC client configuration
+│   ├── client.ts        # Client-side tRPC
+│   ├── server.ts        # Server-side tRPC caller
+│   └── query-client.ts  # React Query client
+└── types/                # TypeScript types
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## tRPC Usage
 
-## Learn More
+### Server Components (Server-side)
 
-To learn more about Next.js, take a look at the following resources:
+```tsx
+import { api } from "@/trpc/server";
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+export default async function Page() {
+  const posts = await api.example.getPosts();
+  return <div>{posts.map(p => <div key={p.id}>{p.title}</div>)}</div>;
+}
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Client Components (Client-side)
 
-## Deploy on Vercel
+```tsx
+"use client";
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTRPC } from "@/trpc/client";
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+export function Posts() {
+  const trpc = useTRPC();
+
+  // Query
+  const { data: posts, isLoading } = useQuery(
+    trpc.example.getPosts.queryOptions()
+  );
+
+  // Mutation
+  const createPost = useMutation(
+    trpc.example.createPost.mutationOptions({
+      onSuccess: () => {
+        // Handle success
+      },
+    })
+  );
+
+  return (
+    <div>
+      {isLoading ? "Loading..." : posts?.map(p => <div key={p.id}>{p.title}</div>)}
+      <button onClick={() => createPost.mutate({ title: "New", content: "Content" })}>
+        Create Post
+      </button>
+    </div>
+  );
+}
+```
+
+### Creating a New Router
+
+1. Create a new file in `src/server/api/routers/`:
+
+```typescript
+// src/server/api/routers/my-router.ts
+import { z } from "zod";
+import { createTRPCRouter, publicProcedure } from "../trpc";
+
+export const myRouter = createTRPCRouter({
+  myProcedure: publicProcedure
+    .input(z.object({ id: z.string() }))
+    .query(({ input }) => {
+      return { id: input.id };
+    }),
+});
+```
+
+2. Add it to the root router in `src/server/api/root.ts`:
+
+```typescript
+import { myRouter } from "./routers/my-router";
+
+export const appRouter = createTRPCRouter({
+  // ... existing routers
+  my: myRouter,
+});
+```
+
+## Adding shadcn/ui Components
+
+```bash
+# Add a single component
+pnpm dlx shadcn@latest add button
+
+# Add multiple components
+pnpm dlx shadcn@latest add dialog dropdown-menu
+```
+
+## Storybook
+
+Run Storybook to develop and test components in isolation:
+
+```bash
+pnpm storybook
+```
+
+Stories are located alongside components with the `.stories.tsx` extension.
+
+## Environment Variables
+
+Create a `.env.local` file:
+
+```env
+# App
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Database (example)
+DATABASE_URL=postgresql://...
+```
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `pnpm dev` | Start development server |
+| `pnpm build` | Build for production |
+| `pnpm start` | Start production server |
+| `pnpm lint` | Run ESLint |
+| `pnpm storybook` | Start Storybook |
+| `pnpm build-storybook` | Build Storybook |
+| `pnpm test` | Run tests |
+
+## Tech Stack
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| Next.js | 15 | React framework |
+| tRPC | 11 | Type-safe API |
+| TanStack Query | 5 | Data fetching |
+| shadcn/ui | latest | UI components |
+| Tailwind CSS | 4 | Styling |
+| Storybook | 10 | Component dev |
+| TypeScript | 5 | Type safety |
+| Zod | 4 | Validation |
+
+## License
+
+MIT
